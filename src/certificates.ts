@@ -40,6 +40,6 @@ export default async function generateDomainCertificate(domain: string): Promise
 // Generate a cryptographic key, used to sign certificates or certificate signing requests.
 export function generateKey(filename: string): void {
   debug(`generateKey: ${ filename }`);
-  openssl(['genrsa', '-out', filename, '2048']);
+  openssl(['genrsa', '-out', filename, '3072']);
   fs.chmodSync(filename, 400);
 }
