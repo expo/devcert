@@ -3,6 +3,7 @@ import {
   readFileSync as readFile,
   writeFileSync as writeFile
 } from 'fs';
+import { X509Certificate } from 'crypto';
 import createDebug from 'debug';
 
 import {
@@ -19,7 +20,7 @@ import {
 } from './constants';
 import currentPlatform from './platforms';
 import { openssl, mktmp } from './utils';
-import { generateKey } from './certificates';
+import { generateKey, KEY_BITS } from './certificates';
 import { Options } from './index';
 
 const debug = createDebug('devcert:certificate-authority');
@@ -30,7 +31,7 @@ const debug = createDebug('devcert:certificate-authority');
  */
 export default async function installCertificateAuthority(options: Options = {}): Promise<void> {
   debug(`Uninstalling existing certificates, which will be void once any existing CA is gone`);
-  uninstall();
+  await uninstall();
   ensureConfigDirs();
 
   debug(`Making a temp working directory for files to copied in`);
@@ -79,6 +80,20 @@ async function saveCertificateAuthorityCredentials(keypath: string) {
   await currentPlatform.writeProtectedFile(rootCAKeyPath, key);
 }
 
+
+/**
+ * Whether the installed root CA was generated with a key smaller than KEY_BITS
+ * by an earlier version of devcert, so it and its domain certificates must be
+ * reissued.
+ */
+export function isCAKeyTooSmall(): boolean {
+  try {
+    const { publicKey } = new X509Certificate(readFile(rootCACertPath));
+    return (publicKey.asymmetricKeyDetails?.modulusLength ?? 0) < KEY_BITS;
+  } catch (e) {
+    return false;
+  }
+}
 
 function certErrors(): string {
   try {
