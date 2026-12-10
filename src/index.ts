@@ -13,7 +13,7 @@ import {
 } from './constants';
 import currentPlatform from './platforms';
 import { commandExists } from './utils';
-import installCertificateAuthority, { ensureCACertReadable, uninstall } from './certificate-authority';
+import installCertificateAuthority, { ensureCACertReadable, isCAKeyTooSmall, uninstall } from './certificate-authority';
 import generateDomainCertificate from './certificates';
 import UI, { UserInterface } from './user-interface';
 export { uninstall };
@@ -91,6 +91,9 @@ export async function certificateFor<O extends Options>(domain: string, options:
 
   if (!exists(rootCAKeyPath)) {
     debug('Root CA is not installed yet, so it must be our first run. Installing root CA ...');
+    await installCertificateAuthority(options);
+  } else if (isCAKeyTooSmall()) {
+    debug('Root CA key is smaller than the current key size. Reissuing root CA and domain certificates ...');
     await installCertificateAuthority(options);
   } else if (options.getCaBuffer || options.getCaPath) {
     debug('Root CA is not readable, but it probably is because an earlier version of devcert locked it. Trying to fix...');
